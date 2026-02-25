@@ -7,18 +7,38 @@ import ToggleView from "../components/ToggleView"
 
 function Dashboard() {
     const [data, setData] = useState([])
-    const [selectCountry, setSelectedCountry] = useState("")
+    const [selectCountry, setSelectedCountry] = useState(localStorage.getItem("country") || "")
     const [view, setView] = useState("card")
     const [globalData, setGlobalData] = useState(null)
 
+    // load from local storage or fetch api
     useEffect(() => {
-        axios.get("https://disease.sh/v3/covid-19/countries")
-            .then((res) => setData(res.data))
+        const savedData=localStorage.getItem("countriesData")
+        const savedGlobal=localStorage.getItem("globalData")
+        if(savedData && savedGlobal){
+            setData(JSON.parse(savedData))
+            setGlobalData(JSON.parse(savedGlobal))
+        }
+        else{
+            axios.get("https://disease.sh/v3/covid-19/countries")
+            .then((res) => {
+                setData(res.data)
+                localStorage.setItem("countriesData",JSON.stringify(res.data))
+        })
 
-        axios.get("https://disease.sh/v3/covid-19/all")
-            .then((res) => setGlobalData(res.data))
+            
+
+            axios.get("https://disease.sh/v3/covid-19/all")
+            .then((res) => {
+                setGlobalData(res.data)
+                localStorage.setItem("globalData",JSON.stringify(res.data))
+        })
+        }
     }, [])
-
+    // saving the selected country
+    useEffect(()=>{
+        localStorage.setItem("country",selectCountry)
+    },[selectCountry])
     const selectedData = data.find(
         (c) => c.country === selectCountry
     )
@@ -33,7 +53,7 @@ function Dashboard() {
             {/* Overlay */}
             <div className="bg-black/60 min-h-screen p-6 rounded-xl">
 
-                {/* 🌍 Global Summary */}
+                {/* Global Summary */}
                 <div className="flex justify-center">
                     {globalData && (
                         <div className="bg-white shadow-xl rounded-2xl p-6 mb-6 text-center w-87.5">
